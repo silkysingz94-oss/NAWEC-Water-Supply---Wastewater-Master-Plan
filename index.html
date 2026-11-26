@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NAWEC | Water Supply & Wastewater Master Plan</title>
+<title>NAWEC | WATER SUPPLY & WASTEWATER MASTER PLAN</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -209,8 +209,15 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
         <label for="wasteFactor">Wastewater return factor (%)</label>
         <input type="number" id="wasteFactor" min="0" max="100" value="80">
 
-        <label for="growthRate">Annual population growth (%)</label>
+        <label for="growthRate">Annual growth for other areas (%)</label>
         <input type="number" id="growthRate" min="-10" max="30" step="0.1" value="3.1">
+
+        <label for="declineRate">Annual growth for declining areas (%)</label>
+        <input type="number" id="declineRate" min="-10" max="0" step="0.1" value="-0.5">
+
+        <label for="decliningDistricts">Kiang districts treated as declining (comma-separated)</label>
+        <input type="text" id="decliningDistricts" value="Kiang East, Kiang Central, Kiang West" placeholder="e.g. Kiang East, Kiang Central">
+        <p class="help">Banjul is treated as a declining area automatically. Edit the Kiang district list to include only the districts supported by your demographic evidence.</p>
 
         <label for="projectionYears">Projection period (years)</label>
         <select id="projectionYears">
@@ -220,7 +227,7 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
           <option value="20">20 years</option>
           <option value="25">25 years</option>
         </select>
-        <p class="help">These are adjustable planning assumptions. Estimated demand is not a measurement of actual NAWEC production or wastewater flows.</p>
+        <p class="help">Area-specific projection: Banjul and the listed Kiang districts use the negative rate; other areas use the general rate. The default decline rate is an illustrative planning assumption, not an official district growth estimate. Estimated demand is not actual NAWEC production or wastewater flow.</p>
         <button id="recalculateBtn" style="width:100%;margin-top:9px">Recalculate estimates</button>
       </div>
 
@@ -280,6 +287,7 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
             <tr><td>Projected daily wastewater</td><td id="futureWaste">—</td></tr>
           </tbody>
         </table>
+        <p class="help" id="projectionScenarioNote">Area-specific population projection details will appear here.</p>
         <p class="help">Live calculations from the selected GeoJSON census population and the assumptions in Planning controls. Annual demand is displayed in million m³/year.</p>
       </div>
       <div class="baseline-check" id="nationalBaseline">Checking complete GeoJSON population totals…</div>
@@ -365,8 +373,8 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
 
       <footer>
         Produced by Ansu Singhateh<br>
-        GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
-        SILKYSINGZ GEOAI • Research and educational use
+        GIS Analyst | GIS-Cartography Unit | Gambia Bureau of Statistics<br>
+        SILKYSINGZ • Research and educational use
       </footer>
     </div>
   </section>
@@ -700,6 +708,17 @@ function selectedFeatures(){
   );
 }
 
+// Map scope deliberately excludes the EA selector: choosing one EA highlights it
+// while keeping every other EA in the selected LGA / district / ward visible.
+function mapScopeFeatures(){
+  const a=$("lgaSelect").value, b=$("districtSelect").value, c=$("wardSelect").value;
+  return displayFeatures.filter(f=>
+    (a==="ALL"||lga(f)===a)&&
+    (b==="ALL"||district(f)===b)&&
+    (c==="ALL"||ward(f)===c)
+  );
+}
+
 /* ==========================================================
    7. MAP STYLING
    ========================================================== */
@@ -733,12 +752,14 @@ function colourFor(value,breaks){
 function styleFeature(f,breaks){
   const value=getMapValue(f);
   const outline=$("mapStyleSelect").value==="outline";
+  const isSelected=$("eaSelect").value!=="ALL" && eaCode(f)===$("eaSelect").value;
   return {
-    color:"#3b5947",
-    weight:outline?1.1:.45,
-    opacity:.9,
-    fillColor:colourFor(value,breaks),
-    fillOpacity:outline?0.05:.72
+    color:isSelected?"#ff8c00":"#3b5947",
+    weight:isSelected?3:(outline?1.1:.45),
+    opacity:1,
+    fillColor:isSelected?"#ffb347":colourFor(value,breaks),
+    fillOpacity:isSelected?.95:(outline?0.05:.72),
+    dashArray:isSelected?"5 3":null
   };
 }
 
@@ -767,10 +788,8 @@ function popupContent(f){
 
 function drawMap(features){
   if(mapLayer){map.removeLayer(mapLayer);mapLayer=null;}
-  activeFeatures=features;
-
   if(!features.length){
-    $("mapTitle").textContent="No EAs match the current selection";
+    $("mapTitle").textContent="No EAs match the current administrative selection";
     return;
   }
 
@@ -781,24 +800,30 @@ function drawMap(features){
     onEachFeature:(f,layer)=>{
       layer.bindPopup(popupContent(f));
       layer.on("mouseover",function(){
-        this.setStyle({weight:2,color:"#111",fillOpacity:.9});
+        const selected=$("eaSelect").value!=="ALL" && eaCode(f)===$("eaSelect").value;
+        this.setStyle({weight:selected?3:2,color:selected?"#ff8c00":"#111",fillOpacity:.92});
         if(!L.Browser.ie&&!L.Browser.opera&&!L.Browser.edge)this.bringToFront();
       });
       layer.on("mouseout",function(){mapLayer.resetStyle(this);});
       layer.on("click",()=>{
+        // Selecting an EA updates the analytics but never removes neighbouring EAs.
         $("eaSelect").value=eaCode(f);
         updateDashboard();
+        if(mapLayer){
+          mapLayer.eachLayer(candidate=>{
+            if(eaCode(candidate.feature)===eaCode(f)) candidate.openPopup();
+          });
+        }
       });
     }
   }).addTo(map);
 
-  $("mapTitle").textContent=
-    $("lgaSelect").value==="ALL"?"The Gambia — "+fmt(features.length)+" EAs":
-    $("lgaSelect").value+" — "+fmt(features.length)+" EAs";
-
+  const selectedEA=$("eaSelect").value;
+  const title=$("lgaSelect").value==="ALL"?"The Gambia":$("lgaSelect").value;
+  $("mapTitle").textContent=title+" — "+fmt(features.length)+" EAs visible"+(selectedEA!=="ALL"?" • EA "+selectedEA+" selected":"");
   const metric=$("indicatorSelect").selectedOptions[0].textContent;
   $("legendTitle").textContent=metric+" ("+$("yearSelect").value+")";
-  $("legendNote").textContent="Quantile classification • EA level";
+  $("legendNote").textContent=selectedEA!=="ALL"?"Orange outline = selected EA • Other EAs remain visible":"EA-level thematic display";
 }
 
 /* ==========================================================
@@ -894,11 +919,17 @@ function updateDistributionChart(features){
   makeChart("distributionChart","bar",top.map(f=>eaCode(f)),[{
     label:metric==="density"?"Persons/km²":metric,
     data:values,
-    backgroundColor:"#16834e",
+    backgroundColor:top.map(f=>$("eaSelect").value!=="ALL"&&eaCode(f)===$("eaSelect").value?"#ff9b21":"#16834e"),
     borderRadius:3
   }],{
     indexAxis:"y",
-    plugins:{legend:{display:false}}
+    plugins:{legend:{display:false}},
+    onClick:(event,elements)=>{
+      if(!elements.length)return;
+      const feature=top[elements[0].index];
+      $("eaSelect").value=eaCode(feature);
+      updateDashboard();
+    }
   });
 }
 
@@ -948,28 +979,65 @@ function updateAdminTable(features){
    11. WATER AND WASTEWATER PLANNING ESTIMATES
    ========================================================== */
 
+function normalizeAreaName(value){
+  return String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+}
+
+function getDecliningDistrictNames(){
+  return $("decliningDistricts").value.split(",").map(normalizeAreaName).filter(Boolean);
+}
+
+function isDecliningArea(feature,decliningDistricts){
+  const lgaName=normalizeAreaName(lga(feature));
+  const districtName=normalizeAreaName(district(feature));
+  // Banjul is always treated as declining; Kiang districts are editable above.
+  if(lgaName==="banjul" || lgaName.startsWith("banjul ")) return true;
+  return decliningDistricts.some(name=>name===districtName || districtName.includes(name) || name.includes(districtName));
+}
+
 function updateWaterEstimates(features){
   const year=$("yearSelect").value;
   const pop=sumMetric(features,year,"population");
   const lpcd=Math.max(0,number($("lpcd").value));
   const returnFactor=Math.min(100,Math.max(0,number($("wasteFactor").value)))/100;
-  const growth=number($("growthRate").value)/100;
+  const generalGrowth=number($("growthRate").value)/100;
+  const declineGrowth=Math.min(0,number($("declineRate").value))/100;
   const years=Math.max(0,number($("projectionYears").value));
+  const decliningDistricts=getDecliningDistrictNames();
+
+  // Project each EA separately so a mixed selection can contain both growing
+  // and declining populations instead of applying one positive rate to all.
+  let projected=0, decliningPop=0, growingPop=0, decliningEAs=0, growingEAs=0;
+  features.forEach(feature=>{
+    const eaPop=getYearValue(feature,year,"population");
+    if(!Number.isFinite(eaPop) || eaPop<=0) return;
+    const declining=isDecliningArea(feature,decliningDistricts);
+    const rate=declining?declineGrowth:generalGrowth;
+    projected += eaPop*Math.pow(Math.max(0,1+rate),years);
+    if(declining){decliningPop+=eaPop;decliningEAs++;}
+    else {growingPop+=eaPop;growingEAs++;}
+  });
 
   const daily=pop*lpcd;
   const annual=daily*365;
   const wastewater=daily*returnFactor;
-  const projected=pop*Math.pow(1+growth,years);
   const futureDaily=projected*lpcd;
   const futureWaste=futureDaily*returnFactor;
+  const selectedOnlyDeclining=features.length>0 && decliningEAs===features.filter(f=>getYearValue(f,year,"population")>0).length;
+  const scenario=selectedOnlyDeclining?"declining scenario":"area-weighted scenario";
 
-  $("waterBasis").textContent=year+" baseline • "+years+"-year projection";
+  $("waterBasis").textContent=year+" baseline • "+years+"-year "+scenario;
   $("waterDaily").textContent=fmt(daily)+" L/day";
   $("waterAnnual").textContent=fmt(annual/1e9)+" million m³/year";
   $("wasteDaily").textContent=fmt(wastewater)+" L/day";
   $("futurePop").textContent=fmt(projected);
   $("futureWater").textContent=fmt(futureDaily)+" L/day";
   $("futureWaste").textContent=fmt(futureWaste)+" L/day";
+  const note=$("projectionScenarioNote");
+  if(note){
+    const pct=pop>0?((projected-pop)/pop*100):0;
+    note.textContent=`Projection change: ${pct>=0?"+":""}${pct.toFixed(2)}% overall • ${fmt(decliningPop)} people in declining areas (${decliningEAs} EAs) • ${fmt(growingPop)} people in other areas (${growingEAs} EAs).`;
+  }
 }
 
 function updateNationalBaseline(){
@@ -1035,9 +1103,10 @@ function updateDashboard(){
   if(!displayFeatures.length)return;
 
   const features=selectedFeatures();
+  const visibleMapFeatures=mapScopeFeatures();
   activeFeatures=features;
 
-  drawMap(features);
+  drawMap(visibleMapFeatures);
   updateKPIs(features);
   updateComparisonChart(features);
   updateDistributionChart(features);
@@ -1131,9 +1200,10 @@ $("zoomBtn").addEventListener("click",()=>{
   }
 });
 
-$("recalculateBtn").addEventListener("click",()=>updateWaterEstimates(selectedFeatures()));
-["lpcd","wasteFactor","growthRate","projectionYears"].forEach(id=>{
-  $(id).addEventListener("change",()=>updateWaterEstimates(selectedFeatures()));
+$("recalculateBtn").addEventListener("click",updateDashboard);
+["lpcd","wasteFactor","growthRate","declineRate","decliningDistricts","projectionYears"].forEach(id=>{
+  $(id).addEventListener("input",updateDashboard);
+  $(id).addEventListener("change",updateDashboard);
 });
 
 $("exportGeoBtn").addEventListener("click",exportGeoJSON);
