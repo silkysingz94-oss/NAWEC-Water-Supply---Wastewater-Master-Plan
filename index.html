@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NAWEC | WATER SUPPLY & WASTEWATER MASTER PLAN</title>
+<title>NAWEC | Water Supply & Wastewater Master Plan</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -175,11 +175,11 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
       </div>
 
       <div class="section">
-        <h3>Census and mapping indicators</h3>
-        <label for="yearSelect">Census year</label>
+        <h3>Pre-census mapping indicators</h3>
+        <label for="yearSelect">Mapping reference year</label>
         <select id="yearSelect">
-          <option value="2024">2024 Census</option>
-          <option value="2013">2013 Census</option>
+          <option value="2023">2023 Pre-Census Mapping</option>
+          <option value="2013">2013 Pre-Census Mapping</option>
         </select>
 
         <label for="indicatorSelect">Map indicator</label>
@@ -276,7 +276,7 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
     <div class="panel-title">Population & infrastructure analytics</div>
     <div class="right-scroll">
       <div class="chart-box water-box">
-        <div class="chart-head"><strong>Water and wastewater estimates</strong><span class="help" id="waterBasis">2024 baseline • 10-year projection</span></div>
+        <div class="chart-head"><strong>Water and wastewater estimates</strong><span class="help" id="waterBasis">2023 mapped baseline • 10-year projection</span></div>
         <table class="data-table">
           <tbody>
             <tr><td>Current daily water demand</td><td id="waterDaily">—</td></tr>
@@ -295,12 +295,12 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
         <div class="kpi">
           <div class="k-label">Population</div>
           <div class="k-value" id="popKpi">—</div>
-          <div class="k-sub" id="popYear">Selected census</div>
+          <div class="k-sub" id="popYear">Selected mapping year</div>
         </div>
         <div class="kpi">
           <div class="k-label">Households</div>
           <div class="k-value" id="hhKpi">—</div>
-          <div class="k-sub">Census households</div>
+          <div class="k-sub">Mapped households</div>
         </div>
         <div class="kpi">
           <div class="k-label">Compounds / points</div>
@@ -326,7 +326,7 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
 
       <div class="chart-box">
         <div class="chart-head">
-          <strong>2013 versus 2024 comparison</strong>
+          <strong>2013 versus 2023 mapped estimates</strong>
           <select id="comparisonMetric">
             <option value="population">Population</option>
             <option value="households">Households</option>
@@ -360,7 +360,7 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
         <p class="help">Aggregated directly from the selected EA GeoJSON records. Change the level to compare LGAs, districts or wards.</p>
         <div style="overflow-x:auto">
           <table class="data-table" id="adminTable">
-            <thead><tr><th>Administrative area</th><th>2013 pop.</th><th>2024 pop.</th><th>2013 HH</th><th>2024 HH</th><th>EAs</th></tr></thead>
+            <thead><tr><th>Administrative area</th><th>2013 pop.</th><th>2023 pop.</th><th>2013 HH</th><th>2023 HH</th><th>EAs</th></tr></thead>
             <tbody><tr><td colspan="6">Loading data...</td></tr></tbody>
           </table>
         </div>
@@ -373,8 +373,8 @@ footer{font-size:9px;color:#7b8981;text-align:center;padding:10px 4px;line-heigh
 
       <footer>
         Produced by Ansu Singhateh<br>
-        GIS Analyst | GIS-Cartography Unit | Gambia Bureau of Statistics<br>
-        SILKYSINGZ • Research and educational use
+        GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
+        SILKYSINGZ GEOAI • Research and educational use
       </footer>
     </div>
   </section>
@@ -393,7 +393,7 @@ const DATA_URL =
 
 /* Confirmed fields from the supplied GeoJSON */
 const FIELDS = {
-  2024: {
+  2023: {
     population: "enum_pop",
     households: "enum_hhs",
     compounds: "comp_map"
@@ -604,10 +604,11 @@ async function loadData(){
       "Declared CRS: "+sourceCRS+"<br>"+
       "Map CRS: EPSG:4326<br>"+
       "Geometry: preserved and transformed for Leaflet<br>"+
-      "2024 fields: enum_pop, enum_hhs, comp_map<br>"+
-      "2013 fields: sum_POP, sum_HHS, Point_Count<br>"+
+      "2023 pre-census mapping fields: enum_pop, enum_hhs, comp_map<br>"+
+      "2013 pre-census mapping fields: sum_POP, sum_HHS, Point_Count<br>"+
       "Administrative fields: lganame, distname, wardname<br>"+
-      "EA identifier: EA_code";
+      "EA identifier: EA_code<br>"+
+      "Interpretation: 2013 and 2023 pre-census mapping estimates; not official census totals.";
 
   }catch(error){
     console.error(error);
@@ -774,9 +775,9 @@ function popupContent(f){
       <b>District:</b> ${escapeHTML(district(f))}<br>
       <b>Ward:</b> ${escapeHTML(ward(f))}<br>
       <hr>
-      <b>2024 population:</b> ${fmt(getYearValue(f,"2024","population"))}<br>
-      <b>2024 households:</b> ${fmt(getYearValue(f,"2024","households"))}<br>
-      <b>2024 compounds:</b> ${fmt(getYearValue(f,"2024","compounds"))}<br>
+      <b>2023 mapped population estimate:</b> ${fmt(getYearValue(f,"2023","population"))}<br>
+      <b>2023 mapped households:</b> ${fmt(getYearValue(f,"2023","households"))}<br>
+      <b>2023 mapped compounds:</b> ${fmt(getYearValue(f,"2023","compounds"))}<br>
       <hr>
       <b>2013 population:</b> ${fmt(getYearValue(f,"2013","population"))}<br>
       <b>2013 households:</b> ${fmt(getYearValue(f,"2013","households"))}<br>
@@ -888,10 +889,10 @@ function makeChart(id,type,labels,datasets,options={}){
 
 function updateComparisonChart(features){
   const metric=$("comparisonMetric").value;
-  const labels=["2013","2024"];
+  const labels=["2013","2023"];
   const values=[
     sumMetric(features,"2013",metric),
-    sumMetric(features,"2024",metric)
+    sumMetric(features,"2023",metric)
   ];
 
   makeChart("comparisonChart","bar",labels,[{
@@ -969,7 +970,7 @@ function updateAdminTable(features){
   const rows=[...groups.values()].sort((a,b)=>b.pop24-a.pop24);
   const head=$("adminTable").querySelector("thead");
   const body=$("adminTable").querySelector("tbody");
-  head.innerHTML='<tr><th>'+({lga:"LGA",district:"LGA / District",ward:"LGA / District / Ward"}[level])+'</th><th>2013 pop.</th><th>2024 pop.</th><th>2013 HH</th><th>2024 HH</th><th>EAs</th></tr>';
+  head.innerHTML='<tr><th>'+({lga:"LGA",district:"LGA / District",ward:"LGA / District / Ward"}[level])+'</th><th>2013 pop.</th><th>2023 pop.</th><th>2013 HH</th><th>2023 HH</th><th>EAs</th></tr>';
   body.innerHTML=rows.length?rows.map(g=>
     `<tr><td>${escapeHTML(g.name)}</td><td>${fmt(g.pop13)}</td><td>${fmt(g.pop24)}</td><td>${fmt(g.hh13)}</td><td>${fmt(g.hh24)}</td><td>${fmt(g.eas)}</td></tr>`
   ).join(""):'<tr><td colspan="6">No matching administrative records</td></tr>';
@@ -1042,18 +1043,18 @@ function updateWaterEstimates(features){
 
 function updateNationalBaseline(){
   const total13=sumMetric(displayFeatures,"2013","population");
-  const total24=sumMetric(displayFeatures,"2024","population");
+  const total24=sumMetric(displayFeatures,"2023","population");
   const missing24=displayFeatures.filter(f=>props(f).enum_pop===null||props(f).enum_pop===undefined||props(f).enum_pop==="").length;
   const zero24=displayFeatures.filter(f=>props(f).enum_pop!==null&&props(f).enum_pop!==undefined&&props(f).enum_pop!==""&&number(props(f).enum_pop)===0).length;
   const ids=displayFeatures.map(eaCode).filter(Boolean);
   const duplicates=ids.length-new Set(ids).size;
   $("nationalBaseline").innerHTML=
-    "<strong>Full GeoJSON population validation — all records</strong><br>"+
-    "2024 total (enum_pop): <strong>"+fmt(total24)+" people</strong><br>"+
-    "2013 total (sum_POP): "+fmt(total13)+" people<br>"+
+    "<strong>Full GeoJSON pre-census mapping validation — all records</strong><br>"+
+    "2023 pre-census mapping total (enum_pop): <strong>"+fmt(total24)+" people</strong><br>"+
+    "2013 pre-census mapping total (sum_POP): "+fmt(total13)+" people<br>"+
     "EA features: "+fmt(displayFeatures.length)+" | Unique EA codes: "+fmt(new Set(ids).size)+"<br>"+
-    "2024 missing values: "+fmt(missing24)+" | Zero values: "+fmt(zero24)+" | Duplicate EA codes: "+fmt(duplicates)+"<br>"+
-    (missing24||zero24||duplicates?"<span style=\"color:#9a5b00\">Please conduct a data-quality assessment before treating the aggregated GeoJSON figures as the official national population. These figures represent pre-census mapping population estimates for 2013 and 2023, rather than official national census totals. .</span>":"All EA population records are populated and EA identifiers are unique.");
+    "2023 missing values: "+fmt(missing24)+" | Zero values: "+fmt(zero24)+" | Duplicate EA codes: "+fmt(duplicates)+"<br>"+
+    "<span style=\"color:#9a5b00\">These totals are pre-census mapping population estimates for 2013 and 2023, not official national census totals. Complete geometry, attribute, duplicate, coverage and plausibility checks, then compare with independently verified census benchmarks before using an aggregate as an official figure.</span>";
 }
 
 /* ==========================================================
@@ -1061,7 +1062,7 @@ function updateNationalBaseline(){
    ========================================================== */
 
 function updateQuality(features){
-  const year=$("yearSelect").value;census not the actua census figure
+  const year=$("yearSelect").value;
   const pField=FIELDS[year].population;
   const hField=FIELDS[year].households;
   const cField=FIELDS[year].compounds;
@@ -1078,7 +1079,7 @@ function updateQuality(features){
 
   $("qualityReport").innerHTML=
     "<strong>Selected dataset</strong><br>"+
-    "Census year: "+year+"<br>"+
+    "Mapping reference year: "+year+" pre-census mapping estimate<br>"+
     "Selected EAs: "+fmt(features.length)+"<br>"+
     "Missing population values: "+fmt(missingPop)+"<br>"+
     "Zero population values: "+fmt(zeroPop)+"<br>"+
@@ -1092,7 +1093,7 @@ function updateQuality(features){
     "Geometry CRS: "+sourceCRS+"<br>"+
     "Area field: Area_sqkm<br>"+
     "Administrative keys: lganame / distname / wardname<br>"+
-    "Population source: enum_pop (2024), sum_POP (2013)";
+    "Population source: enum_pop (2023 pre-census mapping), sum_POP (2013 pre-census mapping)";
 }
 
 /* ==========================================================
@@ -1217,3 +1218,4 @@ loadData();
 </script>
 </body>
 </html>
+
