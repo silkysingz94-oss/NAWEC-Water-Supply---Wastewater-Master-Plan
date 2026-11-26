@@ -1053,7 +1053,7 @@ function updateNationalBaseline(){
     "2013 total (sum_POP): "+fmt(total13)+" people<br>"+
     "EA features: "+fmt(displayFeatures.length)+" | Unique EA codes: "+fmt(new Set(ids).size)+"<br>"+
     "2024 missing values: "+fmt(missing24)+" | Zero values: "+fmt(zero24)+" | Duplicate EA codes: "+fmt(duplicates)+"<br>"+
-    (missing24||zero24||duplicates?"<span style=\"color:#9a5b00\">Review data quality before treating the GeoJSON sum as the official national population.</span>":"All EA population records are populated and EA identifiers are unique.");
+    (missing24||zero24||duplicates?"<span style=\"color:#9a5b00\">Please conduct a data-quality assessment before treating the aggregated GeoJSON figures as the official national population. These figures represent pre-census mapping population estimates for 2013 and 2023, rather than official national census totals. .</span>":"All EA population records are populated and EA identifiers are unique.");
 }
 
 /* ==========================================================
@@ -1061,7 +1061,7 @@ function updateNationalBaseline(){
    ========================================================== */
 
 function updateQuality(features){
-  const year=$("yearSelect").value;
+  const year=$("yearSelect").value;census not the actua census figure
   const pField=FIELDS[year].population;
   const hField=FIELDS[year].households;
   const cField=FIELDS[year].compounds;
